@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sleep Log</title>
+<meta name="theme-color" content="#11141a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sleep Log">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{
+  --bg:#11141a; --card:#1a1f28; --card2:#222936; --line:#2e3646; --text:#e8ecf2; --muted:#94a0b4;
+  --accent:#7aa7ff; --accent2:#4b6fd6; --sleep:#6d7690; --good:#59c08a; --warn:#e8b04b; --danger:#ef6b6b;
+  --r:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+body{padding:calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 86px)}
+h1{font-size:22px;margin:4px 0 2px;letter-spacing:-.2px}
+h2{font-size:17px;margin:0 0 10px}
+.sub{color:var(--muted);font-size:14px}
+.card{background:var(--card);border-radius:var(--r);padding:14px;margin:12px 0}
+.row{display:flex;gap:10px;align-items:center}
+.grow{flex:1}
+button{font:inherit;color:inherit;border:0;border-radius:12px;background:var(--card2);padding:12px 14px;min-height:46px;cursor:pointer}
+button:active{transform:scale(.98)}
+button.primary{background:var(--accent2);color:#fff;font-weight:600}
+button.big{width:100%;font-size:18px;padding:16px;min-height:60px}
+button.ghost{background:transparent;color:var(--accent);padding:8px 6px;min-height:auto}
+button.danger{background:#3a2226;color:#ffb3b3}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ev{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px}
+.ev b{font-size:22px}
+.ev span{font-size:12px;color:var(--muted)}
+input,select{font:inherit;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px}
+input[type=time]{min-width:118px}
+label.f{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+label.f:last-child{border-bottom:0}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:#0d1015ee;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 6px calc(env(safe-area-inset-bottom) + 6px);z-index:5}
+.tabs button{background:transparent;color:var(--muted);font-size:12px;padding:6px 0;min-height:50px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tabs button.on{color:var(--accent)}
+.tabs svg{width:24px;height:24px}
+.view{display:none}.view.on{display:block}
+.status{font-size:15px}
+.pill{display:inline-block;background:var(--card2);border-radius:999px;padding:3px 10px;font-size:13px;color:var(--muted)}
+.log li{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--muted);list-style:none}
+.log{padding:0;margin:0}
+.log li b{color:var(--text);font-weight:500}
+/* overview */
+.ov{display:grid;gap:4px}
+.ovr{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:6px;padding:4px;border-radius:8px}
+.ovr.today{background:#1f2a40}
+.ovr .d{white-space:nowrap;font-size:12px;color:var(--muted);line-height:1.15}
+.ovr .d b{color:var(--text);font-size:13px}
+.bar{display:grid;grid-template-columns:repeat(48,1fr);height:22px;background:#0d1015;border-radius:4px;overflow:hidden;position:relative}
+.bar i{display:block}
+.bar i.s{background:var(--sleep)}
+.bar i.hr{box-shadow:inset 1px 0 0 #ffffff14}
+.bar .bl{position:absolute;top:0;bottom:0;width:2px;background:#fff}
+.bar .mk{position:absolute;top:1px;font-size:9px;font-weight:700;color:var(--warn);transform:translateX(-50%)}
+.axis{display:grid;grid-template-columns:70px 1fr;gap:6px;font-size:10px;color:var(--muted);padding:0 4px}
+.axis div:last-child{display:flex;justify-content:space-between}
+/* day editor */
+.hrrow{display:grid;grid-template-columns:62px 1fr 1fr auto;gap:6px;align-items:center;padding:3px 0}
+.hrrow .lbl{font-size:13px;color:var(--muted)}
+.half{height:40px;border-radius:8px;background:var(--card2);border:1px solid var(--line);font-size:11px;color:var(--muted);min-height:40px;padding:0}
+.half.s{background:var(--sleep);color:#fff;border-color:var(--sleep)}
+.chips{display:flex;gap:4px}
+.chip{width:30px;height:40px;min-height:40px;padding:0;border-radius:8px;font-size:14px;font-weight:600;background:var(--card2);color:var(--muted);border:1px solid var(--line)}
+.chip.on{background:var(--warn);color:#1a1300;border-color:var(--warn)}
+.chip.bed.on{background:#fff;color:#000;border-color:#fff}
+.bedmin{font-size:12px;padding:2px 4px;min-height:30px;margin-left:68px;margin-top:2px}
+/* ess */
+.q{padding:10px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.q p{margin:0 0 8px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.seg button{min-height:44px;padding:6px}
+.seg button.on{background:var(--accent2);color:#fff}
+.seg small{display:block;font-size:10px;color:var(--muted)}
+.seg button.on small{color:#dfe7ff}
+/* sheet */
+.sheet-bg{position:fixed;inset:0;background:#000a;z-index:20;display:none;align-items:flex-end}
+.sheet-bg.on{display:flex}
+.sheet{background:var(--card);width:100%;border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);max-height:88vh;overflow:auto}
+.toast{position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 80px);background:#2b3446;border-radius:12px;padding:10px 14px;display:none;align-items:center;gap:10px;z-index:15;box-shadow:0 6px 24px #0008}
+.toast.on{display:flex}
+.note{font-size:13px;color:var(--muted)}
+ul.check{padding-left:18px;margin:6px 0;font-size:14px}
+ul.check li{margin:4px 0}
+details summary{cursor:pointer;font-weight:600}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Sleep Log</h1>
+  <div class="sub" id="hdr"></div>
+</header>
+
+<!-- LOG -->
+<section class="view on" id="v-log">
+  <div class="card" id="nowCard"></div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <h2 style="margin:0">Mark it</h2>
+      <label class="note row" style="gap:6px">at <input type="time" id="evTime" aria-label="Time for this entry (blank = now)"></label>
+    </div>
+    <div class="grid4">
+      <button class="ev" data-k="C"><b>C</b><span>Caffeine</span></button>
+      <button class="ev" data-k="M"><b>M</b><span>Medicine</span></button>
+      <button class="ev" data-k="E"><b>E</b><span>Exercise</span></button>
+      <button class="ev" data-k="A"><b>A</b><span>Alcohol</span></button>
+    </div>
+    <p class="note" style="margin:8px 0 0">Leave the time blank to log it right now. Coffee, cola and tea all count as C.</p>
+  </div>
+
+  <div class="card">
+    <div class="grid2">
+      <button id="btnNight">Log a night</button>
+      <button id="btnNap">Log a nap</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Recent</h2>
+    <ul class="log" id="recent"></ul>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>Study night checklist (Sun 12/27)</summary>
+      <ul class="check">
+        <li>No alcohol or caffeine after 12:00 p.m., and no naps that day.</li>
+        <li>Bring photo ID, insurance card and a list of all your medications.</li>
+        <li>Take regular nighttime meds before you come. A prescribed sleep aid goes in its bottle and is taken at the lab, no later than 11:30 p.m.</li>
+        <li>Wash face and hair, hair fully dry, no lotion or styling products.</li>
+        <li>Loose pajamas, plus any sleep devices you use (mouth guard, pillow).</li>
+        <li>Sunday arrival: park by the Emergency Room and enter there, then take the lobby elevators to the 5th floor.</li>
+        <li>If the MSLT goes forward: bring breakfast, lunch and caffeine-free snacks, and something to do between naps.</li>
+        <li>Lab on study night, 7–11 p.m.: <a href="tel:9726457378">972-645-7378</a>. Weekday scheduling: <a href="tel:4695753890">469-575-3890</a>. MSLT letter lists: <a href="tel:9722313941">972-231-3941</a>.</li>
+      </ul>
+      <p class="note">From the clinic's packet and MSLT letter. Bring both completed forms.</p>
+    </details>
+  </div>
+</section>
+
+<!-- DIARY -->
+<section class="view" id="v-diary">
+  <div class="card" id="ovCard">
+    <h2>Two-week diary</h2>
+    <div class="axis"><div></div><div><span>Noon</span><span>6P</span><span>Mid</span><span>6A</span><span>11A</span></div></div>
+    <div class="ov" id="overview"></div>
+    <p class="note" style="margin-bottom:0">Each row runs noon to noon, same as the paper form. Tap a row to edit it.</p>
+  </div>
+  <div class="card" id="dayCard" style="display:none"></div>
+</section>
+
+<!-- EPWORTH -->
+<section class="view" id="v-ess">
+  <div class="card">
+    <h2>Epworth Sleepiness Scale</h2>
+    <p class="note" style="margin-top:0">In contrast to just feeling tired, how likely are you to doze off or fall asleep in these situations? Even if you haven't done some of these recently, try to work out how they would have affected you.</p>
+    <div id="essQs"></div>
+    <p class="status" id="essTotal"></p>
+  </div>
+</section>
+
+<!-- PDFs -->
+<section class="view" id="v-pdf">
+  <div class="card">
+    <h2>Make the PDFs</h2>
+    <p class="note" style="margin-top:0">Your entries are drawn onto the clinic's original forms.</p>
+    <div style="display:grid;gap:8px">
+      <button class="primary big" data-pdf="both">Both forms (one PDF)</button>
+      <div class="grid2">
+        <button data-pdf="diary">Sleep diary only</button>
+        <button data-pdf="ess">Epworth only</button>
+      </div>
+    </div>
+    <p class="note" id="pdfMsg"></p>
+  </div>
+
+  <div class="card">
+    <h2>Settings</h2>
+    <label class="f">Patient name <input id="sName" autocomplete="name" style="width:58%"></label>
+    <label class="f">Diary first day <input type="date" id="sStart"></label>
+    <label class="f">Study night <input type="date" id="sStudy"></label>
+  </div>
+
+  <div class="card">
+    <h2>Backup</h2>
+    <p class="note" style="margin-top:0">Everything is stored only on this phone, in this browser. Add the app to your Home Screen (Share › Add to Home Screen) so iOS keeps the data, and export a backup now and then.</p>
+    <div class="grid2">
+      <button id="bExport">Export backup</button>
+      <button id="bImport">Import backup</button>
+    </div>
+    <input type="file" id="fImport" accept="application/json,.json" hidden>
+    <button class="danger" id="bReset" style="width:100%;margin-top:8px">Erase all entries</button>
+  </div>
+</section>
+
+<nav class="tabs">
+  <button data-v="log" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Log</button>
+  <button data-v="diary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/></svg>Diary</button>
+  <button data-v="ess"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.5"/><circle cx="4.5" cy="12" r="1.5"/><circle cx="4.5" cy="18" r="1.5"/></svg>Epworth</button>
+  <button data-v="pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 15h6"/></svg>PDFs</button>
+</nav>
+
+<div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"><span class="grow" id="toastMsg"></span><button class="ghost" id="toastUndo">Undo</button></div>
+
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="fill.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
