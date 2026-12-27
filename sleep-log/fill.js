@@ -76,7 +76,12 @@
 
       // bed lines
       for (const m of day.bed) {
-        const y = P(yAt(m));
+        // a bed line exactly on an hour edge would merge with the printed grid line,
+        // so nudge it a hair into the earlier box where it stays visible
+        let yy = yAt(m);
+        const edge = HOUR_EDGES.find((e) => Math.abs(e - yy) < 2.5);
+        if (edge !== undefined) yy = edge + 2.5;
+        const y = P(yy);
         page.drawLine({ start: { x: xa + 4, y }, end: { x: xb - 4, y }, thickness: 1.3, color: L.rgb(0, 0, 0) });
       }
 
